@@ -2,7 +2,7 @@ class OpenconnectGui < Formula
   desc "Graphical OpenConnect VPN client"
   homepage "https://openconnect.github.io/openconnect-gui/"
   head do
-    url "https://gitlab.com/openconnect/openconnect-gui.git", :branch => "develop", :shallow => true
+    url "https://gitlab.com/openconnect/openconnect-gui.git", :branch => "main", :shallow => true
   end
 
   option "with-ini-settings", "Store the settings in INI files"
@@ -18,12 +18,10 @@ class OpenconnectGui < Formula
   def install
     ENV.deparallelize
 
-    args = std_cmake_args # .split
-    args << "-D PROJ_INI_SETTINGS=on" if build.with? "ini-settings"
 
     mkdir "build" do
-      system "cmake", *args, "../"
-      system "make", "install"
+      system "cmake", "-DQt6_DIR=$(brew --prefix qt6)/lib/cmake/Qt6", "../"
+      system "cmake", "--build . "
     end
   end
 
