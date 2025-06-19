@@ -14,7 +14,7 @@ jobs:
         run: |
           brew config
           brew install cmake pkg-config qt@6 openconnect
-          git clone https://gitlab.com/openconnect/openconnect-gui.git --shallow=true
+          git clone https://gitlab.com/openconnect/openconnect-gui.git --depth=1
           cd openconnect-gui
           mkdir -p build
           cd build
