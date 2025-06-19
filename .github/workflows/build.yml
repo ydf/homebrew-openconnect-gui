@@ -12,11 +12,16 @@ jobs:
       - run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
       - name: List files in the repository
         run: |
-          ls ${{ github.workspace }}
           brew config
-          brew install --build-from-source ${{ github.workspace }}/Formula/openconnect-gui.rb
+          brew install cmake pkg-config qt@6 openconnect
+          git clone https://gitlab.com/openconnect/openconnect-gui.git --shallow=true
+          cd openconnect-gui
+          mkdir -p build
+          cd build
+          cmake .. -DQt6_DIR=$(brew --prefix qt6)/lib/cmake/Qt6
+          cmake --build .
       - name: Tar files
-        run: tar -cvf oc-gui.tar /usr/local/Cellar/openconnect-gui/
+        run: tar -cvf oc-gui.tar ${{ github.workspace }}
       - name: Upload artifact
         uses: actions/upload-artifact@main
         with:
