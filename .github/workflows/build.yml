@@ -1,29 +1,64 @@
-name: Build  bin Action
-on: [ push ]
+name: Build OpenConnect-GUI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  Explore-GitHub-Actions:
+  build:
     runs-on: macos-latest
+    timeout-minutes: 60
+
     steps:
-      - run: echo "🎉 The job was automatically triggered by a ${{ github.event_name }} event."
-      - run: echo "🐧 This job is now running on a ${{ runner.os }} server hosted by GitHub!"
-      - run: echo "🔎 The name of your branch is ${{ github.ref }} and your repository is ${{ github.repository }}."
       - name: Check out repository code
-        uses: actions/checkout@main
-      - run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
-      - name: List files in the repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
         run: |
-          brew config
-          brew install cmake pkg-config qt@6 openconnect
-          git clone https://gitlab.com/openconnect/openconnect-gui.git --depth=1
-          cd openconnect-gui
-          mkdir -p build
-          cd build
-          cmake .. -DQt6_DIR=$(brew --prefix qt6)/lib/cmake/Qt6
-          cmake --build .
-      - name: Tar files
-        run: tar -cvf oc-gui.tar ${{ github.workspace }}
+          brew update
+          brew install cmake ninja pkg-config qt@6 openconnect
+
+      - name: Clone OpenConnect-GUI
+        run: git clone --depth=1 --branch main https://gitlab.com/openconnect/openconnect-gui.git
+
+      - name: Configure and build
+        working-directory: openconnect-gui
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qt@6)" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build --parallel
+
+      - name: Package macOS app
+        working-directory: openconnect-gui/build
+        run: |
+          shopt -s nullglob
+          apps=(*.app */*.app)
+          for app in "${apps[@]}"; do
+            "$(brew --prefix qt@6)/bin/macdeployqt" "$app" -always-overwrite
+          done
+
+          if [[ -d "openconnect-gui.app" ]]; then
+            ditto -c -k --sequesterRsrc --keepParent openconnect-gui.app ../openconnect-gui-macos.zip
+          elif [[ -d "OpenConnect-GUI.app" ]]; then
+            ditto -c -k --sequesterRsrc --keepParent OpenConnect-GUI.app ../openconnect-gui-macos.zip
+          elif (( ${#apps[@]} == 1 )); then
+            ditto -c -k --sequesterRsrc --keepParent "${apps[0]}" ../openconnect-gui-macos.zip
+          elif [[ -f "openconnect-gui" ]]; then
+            tar -czf ../openconnect-gui-macos.tar.gz openconnect-gui
+          else
+            tar -czf ../openconnect-gui-build.tar.gz .
+          fi
+
       - name: Upload artifact
-        uses: actions/upload-artifact@main
+        uses: actions/upload-artifact@v4
         with:
-          name: oc-gui.tar
-          path: oc-gui.tar
+          name: openconnect-gui-macos
+          path: openconnect-gui/openconnect-gui-macos*.*
+          if-no-files-found: error
