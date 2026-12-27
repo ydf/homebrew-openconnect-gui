@@ -23,7 +23,7 @@ jobs:
           brew install cmake ninja pkg-config qt@6 openconnect
 
       - name: Clone OpenConnect-GUI
-        run: git clone --depth=1 --branch main https://gitlab.com/openconnect/openconnect-gui.git
+        run: git clone --depth=1 --branch tmp-manuel-macos https://gitlab.com/openconnect/openconnect-gui.git
 
       - name: Configure and build
         working-directory: openconnect-gui
